@@ -1,0 +1,90 @@
+{
+  "name": "hexpad",
+  "displayName": "Hexpad",
+  "description": "Local-first prompt authoring templates for coding-agent workflows.",
+  "version": "0.1.0",
+  "publisher": "jamesonstone",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:hexpad.newPromptDraft",
+    "onCommand:hexpad.insertIntentHeader",
+    "onCommand:hexpad.insertCodingAgentSkeleton",
+    "onCommand:hexpad.insertBugfixPromptSkeleton",
+    "onCommand:hexpad.insertSpecPromptSkeleton",
+    "onCommand:hexpad.lintCurrentPrompt",
+    "onView:hexpad.templates"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "hexpad.newPromptDraft",
+        "title": "Hexpad: New Prompt Draft"
+      },
+      {
+        "command": "hexpad.insertIntentHeader",
+        "title": "Hexpad: Insert Intent Header"
+      },
+      {
+        "command": "hexpad.insertCodingAgentSkeleton",
+        "title": "Hexpad: Insert Coding Agent Skeleton"
+      },
+      {
+        "command": "hexpad.insertBugfixPromptSkeleton",
+        "title": "Hexpad: Insert Bugfix Prompt Skeleton"
+      },
+      {
+        "command": "hexpad.insertSpecPromptSkeleton",
+        "title": "Hexpad: Insert Spec Prompt Skeleton"
+      },
+      {
+        "command": "hexpad.lintCurrentPrompt",
+        "title": "Hexpad: Lint Current Prompt"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "hexpad.templates",
+          "name": "hexpad Templates"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src test --ext .ts",
+    "test": "mocha -r ts-node/register test/**/*.test.ts",
+    "package": "npm run build && vsce package"
+  },
+  "keywords": [
+    "prompt",
+    "copilot",
+    "templates"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jamesonstone/hexpad.git"
+  },
+  "devDependencies": {
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.6.11",
+    "@types/vscode": "^1.146.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@vscode/vsce": "^4.1.1",
+    "chai": "^6.3.0",
+    "eslint": "^8.57.1",
+    "mocha": "^12.0.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3"
+  }
+}
