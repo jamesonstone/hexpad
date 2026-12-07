@@ -15,4 +15,13 @@ describe('lintPromptText', () => {
     expect(sections).to.include.members(['Scope', 'Constraints', 'Validation', 'Output Format']);
     expect(sections).to.not.include('Purpose');
   });
+
+  it('does not treat hyphenated words as required section headings', () => {
+    const text = `Purpose-built systems are useful.\nValidation-focused edits are safer.\n\n## Scope\nrepo-wide`;
+    const warnings = lintPromptText(text);
+    const sections = warnings.map((warning) => warning.section);
+
+    expect(sections).to.include.members(['Purpose', 'Constraints', 'Validation', 'Output Format']);
+    expect(sections).to.not.include('Scope');
+  });
 });
