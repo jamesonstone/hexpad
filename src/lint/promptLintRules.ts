@@ -7,7 +7,7 @@ const REQUIRED_SECTIONS = ['Purpose', 'Scope', 'Constraints', 'Validation', 'Out
 
 function hasSection(text: string, section: string): boolean {
   const escapedSection = section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const sectionRegex = new RegExp(`^\\s{0,3}(?:#+\\s*)?${escapedSection}\\b\\s*:?`, 'im');
+  const sectionRegex = new RegExp(`^\\s{0,3}(?:#+\\s*)?${escapedSection}(?=\\s*:?(?:\\s|$))`, 'im');
   return sectionRegex.test(text);
 }
 
