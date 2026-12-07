@@ -7,7 +7,7 @@ export async function insertTextToActiveEditor(text: string): Promise<boolean> {
     return false;
   }
 
-  await editor.edit((editBuilder) => {
+  const editApplied = await editor.edit((editBuilder) => {
     const selection = editor.selection;
     if (selection.isEmpty) {
       editBuilder.insert(selection.active, text);
@@ -17,7 +17,7 @@ export async function insertTextToActiveEditor(text: string): Promise<boolean> {
     editBuilder.replace(selection, text);
   });
 
-  return true;
+  return editApplied;
 }
 
 export async function ensurePreferredDocumentType(): Promise<void> {

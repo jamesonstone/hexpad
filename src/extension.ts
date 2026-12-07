@@ -15,6 +15,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     diagnostics,
     output,
+    vscode.workspace.onDidCloseTextDocument((document) => diagnostics.delete(document.uri)),
     vscode.window.registerTreeDataProvider('hexpad.templates', treeProvider),
     vscode.commands.registerCommand('hexpad.newPromptDraft', createNewPromptDraftCommand()),
     vscode.commands.registerCommand('hexpad.insertIntentHeader', createDirectInsertCommand('hexpad.insertIntentHeader')),

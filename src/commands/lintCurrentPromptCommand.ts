@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { lintPromptText } from '../lint/promptLintRules';
+import { findPromptSectionLine, lintPromptText } from '../lint/promptLintRules';
 
 export function createLintCurrentPromptCommand(
   diagnostics: vscode.DiagnosticCollection,
@@ -15,11 +15,12 @@ export function createLintCurrentPromptCommand(
     const document = editor.document;
     const warnings = lintPromptText(document.getText());
 
-    const topLine = document.lineAt(0);
-    const baseRange = new vscode.Range(0, 0, 0, topLine.text.length);
-    const diagnosticEntries = warnings.map((warning) =>
-      new vscode.Diagnostic(baseRange, warning.message, vscode.DiagnosticSeverity.Warning)
-    );
+    const diagnosticEntries = warnings.map((warning) => {
+      const lineIndex = findPromptSectionLine(document.getText(), warning.section) ?? 0;
+      const line = document.lineAt(lineIndex);
+      const range = new vscode.Range(lineIndex, 0, lineIndex, line.text.length);
+      return new vscode.Diagnostic(range, warning.message, vscode.DiagnosticSeverity.Warning);
+    });
 
     diagnostics.set(document.uri, diagnosticEntries);
 

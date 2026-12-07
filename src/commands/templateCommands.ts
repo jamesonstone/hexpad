@@ -11,30 +11,42 @@ const DIRECT_COMMAND_MAP: Record<string, TemplateId> = {
   'hexpad.insertSpecPromptSkeleton': 'spec-prompt-skeleton'
 };
 
-async function collectTemplateVariables(): Promise<TemplateVariables> {
+async function collectTemplateVariables(): Promise<TemplateVariables | undefined> {
   const task = await vscode.window.showInputBox({
     title: 'Hexpad Prompt Variables',
     prompt: 'Task (optional)',
     placeHolder: 'e.g., Add optimistic UI for comment posting'
   });
+  if (task === undefined) {
+    return undefined;
+  }
 
   const scope = await vscode.window.showInputBox({
     title: 'Hexpad Prompt Variables',
     prompt: 'Scope (optional)',
     placeHolder: 'e.g., files/components that can be changed'
   });
+  if (scope === undefined) {
+    return undefined;
+  }
 
   const constraints = await vscode.window.showInputBox({
     title: 'Hexpad Prompt Variables',
     prompt: 'Constraints (optional)',
     placeHolder: 'e.g., no new dependencies; keep patch small'
   });
+  if (constraints === undefined) {
+    return undefined;
+  }
 
   const validation = await vscode.window.showInputBox({
     title: 'Hexpad Prompt Variables',
     prompt: 'Validation (optional)',
     placeHolder: 'e.g., run tests A + B, verify output C'
   });
+  if (validation === undefined) {
+    return undefined;
+  }
 
   return { task, scope, constraints, validation };
 }
@@ -75,6 +87,9 @@ export function createNewPromptDraftCommand(): () => Promise<void> {
     }
 
     const variables = await collectTemplateVariables();
+    if (!variables) {
+      return;
+    }
     await insertTemplate(template, variables);
   };
 }

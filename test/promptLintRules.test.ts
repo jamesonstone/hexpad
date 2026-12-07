@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { lintPromptText } from '../src/lint/promptLintRules';
+import { findPromptSectionLine, lintPromptText } from '../src/lint/promptLintRules';
 
 describe('lintPromptText', () => {
   it('returns no warnings when all required sections exist', () => {
@@ -23,5 +23,18 @@ describe('lintPromptText', () => {
 
     expect(sections).to.include.members(['Purpose', 'Constraints', 'Validation', 'Output Format']);
     expect(sections).to.not.include('Scope');
+  });
+
+  it('accepts section headings with no whitespace after a colon', () => {
+    const text = `Purpose:Do X\nScope:Do Y\nConstraints:Do Z\nValidation:Run tests\nOutput Format:Summary`;
+
+    expect(lintPromptText(text)).to.deep.equal([]);
+  });
+
+  it('reports the line containing a matching section', () => {
+    const text = `# Intro\n\n## Purpose\nDo X\n\n## Scope\nDo Y`;
+
+    expect(findPromptSectionLine(text, 'Purpose')).to.equal(2);
+    expect(findPromptSectionLine(text, 'Validation')).to.equal(undefined);
   });
 });
