@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import { findPromptSectionLine, lintPromptText } from '../lint/promptLintRules';
-
 export function isLintableDocument(document: vscode.TextDocument): boolean {
   if (document.languageId === 'markdown') {
     return true;

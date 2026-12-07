@@ -51,7 +51,6 @@ describe('lintPromptText', () => {
     expect(findPromptSectionLine(text, 'Purpose')).to.equal(2);
     expect(findPromptSectionLine(text, 'Validation')).to.equal(undefined);
   });
-
   it('does not locate a section after a split opening-hash line', () => {
     const text = `##\nPurpose\nDo X`;
 
