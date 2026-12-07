@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
-import { createLintCurrentPromptCommand } from './commands/lintCurrentPromptCommand';
+import {
+  createLintCurrentPromptCommand,
+  isLintableDocument,
+  updatePromptDiagnostics
+} from './commands/lintCurrentPromptCommand';
 import {
   createDirectInsertCommand,
   createInsertTemplateByIdCommand,
@@ -16,6 +20,13 @@ export function activate(context: vscode.ExtensionContext): void {
     diagnostics,
     output,
     vscode.workspace.onDidCloseTextDocument((document) => diagnostics.delete(document.uri)),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      if (isLintableDocument(event.document)) {
+        updatePromptDiagnostics(event.document, diagnostics);
+      } else {
+        diagnostics.delete(event.document.uri);
+      }
+    }),
     vscode.window.registerTreeDataProvider('hexpad.templates', treeProvider),
     vscode.commands.registerCommand('hexpad.newPromptDraft', createNewPromptDraftCommand()),
     vscode.commands.registerCommand('hexpad.insertIntentHeader', createDirectInsertCommand('hexpad.insertIntentHeader')),

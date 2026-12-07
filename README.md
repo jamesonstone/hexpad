@@ -1,9 +1,9 @@
 ```text
-  _   _  _____ __   __  ____    ___   ____
- | | | | | ____|\ \ / / |  _ \  / _ \ |  _ \
- | |_| | |  _|   \ V /  | |_) || | | || | | |
- |  _  | | |___   | |   |  __/ | |_| || |_| |
- |_| |_| |_____|\|_|  |_|     \___/ |____/
+#   #  #####  #   #  #####   ##    ####
+#   #  #      #   #  #      #  #   #   #
+#####  #####   ###   ####   #  #   #   #
+#   #  #      #   #  #      #  #   #   #
+#   #  #####  #   #  #####  #  #   ####
 ```
 
 Hexpad is a local-first VS Code extension for creating structured prompts for coding agents. It inserts reusable prompt templates directly into Markdown or text documents and checks the result for the sections it expects.
@@ -29,13 +29,26 @@ Open the Command Palette and run:
 ## Run locally
 
 ```bash
+git clone https://github.com/jamesonstone/hexpad.git
+cd hexpad
 npm install
+npm run build
+code .
+```
+
+In VS Code, press `F5` to launch an Extension Development Host. Open or create a Markdown (`.md`) or text (`.txt`) file, then open the Command Palette:
+
+1. Run `Hexpad: New Prompt Draft` and choose a template.
+2. Run `Hexpad: Lint Current Prompt` and confirm missing or present sections.
+
+For development checks, run:
+
+```bash
 npm run lint
 npm run build
 npm test
+npm run package
 ```
-
-Open this repository in VS Code and press `F5` to launch an Extension Development Host.
 
 ## License
 
