@@ -6,15 +6,35 @@ export interface PromptLintWarning {
 const REQUIRED_SECTIONS = ['Purpose', 'Scope', 'Constraints', 'Validation', 'Output Format'] as const;
 
 function hasSection(text: string, section: string): boolean {
-  const escapedSection = section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const sectionRegex = new RegExp(`^\\s{0,3}(?:#+\\s*)?${escapedSection}(?=\\s*(?::|$))`, 'im');
-  return sectionRegex.test(text);
+  return findPromptSectionLine(text, section) !== undefined;
 }
 
 export function findPromptSectionLine(text: string, section: string): number | undefined {
+  const escapedSection = section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const plainSectionRegex = new RegExp(
+    `^[ \\t]{0,3}${escapedSection}(?:[ \\t]*:[ \\t]*.*|[ \\t]*)$`,
+    'i'
+  );
+  const headingRegex = new RegExp(
+    `^[ \\t]{0,3}#{1,6}[ \\t]+${escapedSection}(?:[ \\t]*:[ \\t]*.*|[ \\t]+#+[ \\t]*|[ \\t]*)$`,
+    'i'
+  );
   const lines = text.split(/\r?\n/);
-  const lineIndex = lines.findIndex((line) => hasSection(line, section));
-  return lineIndex === -1 ? undefined : lineIndex;
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (headingRegex.test(line)) {
+      return index;
+    }
+    if (plainSectionRegex.test(line)) {
+      const previousLine = index > 0 ? lines[index - 1].trim() : '';
+      if (!/^#+$/.test(previousLine)) {
+        return index;
+      }
+    }
+  }
+
+  return undefined;
 }
 
 export function lintPromptText(text: string): PromptLintWarning[] {
