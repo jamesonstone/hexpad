@@ -86,13 +86,14 @@ export function renderPromptDraft(draftType: DraftType): { content: string; plac
   const lines = [
     `<!-- HexPad instructions: ${draftType.id}`,
     ...draftType.instructions,
+    'Use Context for relevant background, such as existing work, decisions, or constraints.',
     '-->',
     '',
     `# ${firstHeading}`,
     ''
   ];
   const placeholderLine = lines.length;
-  lines.push(DRAFT_PLACEHOLDER);
+  lines.push(DRAFT_PLACEHOLDER, '', '## Context');
   for (const heading of remainingHeadings) {
     lines.push('', `## ${heading}`);
   }

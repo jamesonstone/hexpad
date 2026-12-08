@@ -20,7 +20,7 @@ Requires VS Code 1.90 or later. Download a `.vsix` from [GitHub Releases](https:
 ## Write a prompt
 
 1. Run **HexPad: New** and pick Feature, Bug Fix, Update, Refactor, Docs, Tests, or Performance.
-2. Type over the selected placeholder. Each type starts with one or two headings and a folded Markdown comment containing its writing guidance.
+2. Type over the selected placeholder. Use **Context** to describe relevant background, such as existing work, decisions, or constraints.
 3. Run **HexPad: Show Instructions** to unfold the guidance in the current draft. It works after saving and reopening the Markdown file.
 
 For a bug fix, start with the problem and expected behavior. “After three failed attempts, the request returns an error” gives the agent a specific result to check.
