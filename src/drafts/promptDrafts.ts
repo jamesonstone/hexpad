@@ -5,7 +5,7 @@ interface DraftType {
   readonly label: string;
   readonly description: string;
   readonly headings: readonly [string, ...string[]];
-  readonly instructions: readonly string[];
+  readonly purpose: string;
 }
 
 export const DRAFT_TYPES: readonly DraftType[] = [
@@ -14,70 +14,49 @@ export const DRAFT_TYPES: readonly DraftType[] = [
     label: 'Feature',
     description: 'Add new behavior',
     headings: ['Goal', 'Done when'],
-    instructions: [
-      'Describe who needs the feature and what they should be able to do.',
-      'Give an observable example that shows the feature is complete.'
-    ]
+    purpose: 'This feature request describes a new capability, who needs it, and an observable result that shows it works.'
   },
   {
     id: 'fix',
     label: 'Bug Fix',
     description: 'Correct behavior that is broken',
     headings: ['Problem', 'Expected behavior'],
-    instructions: [
-      'Describe what happens today and how to reproduce it.',
-      'State the correct behavior and the smallest check that would catch a regression.'
-    ]
+    purpose: 'This bug report describes a problem, how it occurs, and the expected behavior that would verify a fix.'
   },
   {
     id: 'chore',
     label: 'Update',
     description: 'Maintain dependencies, configuration, or tooling',
     headings: ['What to update'],
-    instructions: [
-      'Name what should change and the desired version or state.',
-      'Mention any compatibility or migration checks the update needs.'
-    ]
+    purpose: 'This update request describes the desired state for dependencies, configuration, or tooling and any compatibility constraints.'
   },
   {
     id: 'refactor',
     label: 'Refactor',
     description: 'Improve structure with existing behavior preserved',
     headings: ['Change', 'Behavior to preserve'],
-    instructions: [
-      'Name the code that needs to change and the problem in its current structure.',
-      'Identify the observable behavior or interfaces that should stay stable.'
-    ]
+    purpose: 'This refactor request describes a structural change and the observable behavior and interfaces to preserve.'
   },
   {
     id: 'docs',
     label: 'Docs',
     description: 'Make information easier to find or use',
     headings: ['Audience and goal'],
-    instructions: [
-      'Name the reader, the document or topic, and what the reader needs to do or understand.',
-      'Point to the source of truth for any facts that need verification.'
-    ]
+    purpose: 'This documentation request describes the information readers need and the sources that support it.'
   },
   {
     id: 'test',
     label: 'Tests',
     description: 'Cover a behavior or edge case',
     headings: ['Behavior to cover'],
-    instructions: [
-      'Name the behavior or regression that needs coverage.',
-      'Give a representative input and the expected result or side effect.'
-    ]
+    purpose: 'This test request describes a behavior or regression that needs coverage, with representative inputs and expected outcomes.'
   },
   {
     id: 'perf',
     label: 'Performance',
     description: 'Improve a measurable bottleneck',
     headings: ['Bottleneck', 'Target'],
-    instructions: [
-      'Name the operation, the workload, and the current measurement if known.',
-      'State the target and how to measure it under comparable conditions.'
-    ]
+    purpose: 'This performance request describes a bottleneck, the workload it affects, and a measurable improvement target.'
   }
 ];
 
@@ -107,8 +86,11 @@ export function renderPromptDraft(
   const instructionLine = lines.length;
   lines.push(
     `<!-- HexPad instructions: ${draftType.id}`,
-    ...draftType.instructions,
-    'Use Context for relevant background, such as existing work, decisions, or constraints.',
+    'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
+    `Draft purpose: ${draftType.purpose}`,
+    'Suggest text that continues the current section, matches the author’s wording, and makes the request clearer.',
+    'Use the facts and constraints the author has provided, including the Context section.',
+    'Leave unknown details for the author to supply.',
     '-->',
     '',
     `## ${firstHeading}`,
