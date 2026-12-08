@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <title>HexPad Standalone</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <strong>HexPad</strong>
+    <span class="document-name">Untitled.md</span>
+    <button id="instructions" type="button" aria-expanded="false">Show instructions</button>
+    <span id="status" role="status">Connecting Copilot…</span>
+    <button id="sign-in" type="button" hidden>Sign in to Copilot</button>
+  </header>
+  <main>
+    <section aria-label="Markdown draft" class="draft">
+      <div id="editor"></div>
+    </section>
+    <aside aria-label="Copilot Chat" class="chat">
+      <div class="chat-header">
+        <h1>Copilot Chat</h1>
+        <span>Context <strong>Current draft</strong></span>
+      </div>
+      <div id="messages" role="log" aria-label="Conversation"></div>
+      <form id="chat-form">
+        <label for="question">Ask about this draft</label>
+        <textarea id="question" rows="3" placeholder="What should I clarify?" maxlength="4000"></textarea>
+        <div class="form-actions">
+          <button id="cancel" type="button" hidden>Cancel</button>
+          <button id="send" type="submit">Send</button>
+        </div>
+      </form>
+    </aside>
+  </main>
+  <script src="../dist/editor.js"></script>
+</body>
+</html>

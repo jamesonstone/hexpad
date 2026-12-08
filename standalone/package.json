@@ -1,0 +1,26 @@
+{
+  "name": "hexpad-standalone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal macOS proof of concept for drafting with Copilot.",
+  "main": "src/main.cjs",
+  "scripts": {
+    "build": "esbuild src/editor.mjs --bundle --format=iife --outfile=dist/editor.js",
+    "start": "npm run build && electron .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "2.13.2",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "@github/copilot-language-server": "1.578.0",
+    "vscode-jsonrpc": "10.0.2"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "esbuild": "0.28.2"
+  }
+}

@@ -38,6 +38,10 @@ make run
 
 This installs locked dependencies, builds HexPad, and opens an Extension Development Host in Insiders. You can also open the checkout in VS Code and press **F5** to debug. If Insiders is installed in a custom location, pass its CLI path as `make run CODE_INSIDERS=/path/to/code-insiders`.
 
+### Run the standalone macOS prototype
+
+Run `make standalone` from the checkout to install its dependencies and open the editor. It uses your GitHub Copilot account for inline suggestions and the Copilot CLI for side chat. [Standalone setup and testing](standalone/README.md)
+
 ## Contribute
 
 Bug reports, template ideas, and focused pull requests are welcome. [Open an issue](https://github.com/jamesonstone/hexpad/issues/new) with an example prompt or reproducible steps. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the release workflow. Use the [security policy](SECURITY.md) to report security issues privately.
