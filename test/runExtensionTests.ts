@@ -11,7 +11,10 @@ async function main(): Promise<void> {
   try {
     await mkdir(path.join(userData, 'User'), { recursive: true });
     await mkdir(workspace);
-    await writeFile(path.join(userData, 'User', 'settings.json'), JSON.stringify({ 'files.simpleDialog.enable': true }));
+    await writeFile(path.join(userData, 'User', 'settings.json'), JSON.stringify({
+      'chat.disableAIFeatures': true,
+      'files.simpleDialog.enable': true
+    }));
     await runTests({
       ...(executable ? { vscodeExecutablePath: executable } : { version: '1.90.2' }),
       extensionDevelopmentPath: process.env.HEXPAD_EXTENSION_PATH ?? path.resolve(__dirname, '../..'),

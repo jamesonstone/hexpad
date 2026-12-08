@@ -29,6 +29,7 @@ async function selectFirstType(previous: vscode.TextDocument): Promise<vscode.Te
 }
 
 async function lineAfterCommentStart(editor: vscode.TextEditor, startLine = 0): Promise<number> {
+  await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
   editor.selection = new vscode.Selection(startLine, 0, startLine, 0);
   await vscode.commands.executeCommand('cursorDown');
   for (let attempt = 0; attempt < 20 && editor.selection.active.line === startLine; attempt++) {
