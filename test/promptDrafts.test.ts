@@ -16,12 +16,15 @@ describe('renderPromptDraft', () => {
 
   for (const draftType of DRAFT_TYPES) {
     it(`renders a small ${draftType.label} draft with one writing target`, () => {
-      const { content, placeholderLine } = renderPromptDraft(draftType);
+      const { content, instructionLine, placeholderLine } = renderPromptDraft(draftType);
       const lines = content.split('\n');
       const endLine = lines.indexOf('-->');
 
-      expect(isInstructionBlock(lines[0], lines[endLine])).to.equal(true);
-      expect(lines.slice(1, endLine)).to.deep.equal([
+      expect(lines[0]).to.match(/^[a-z]+(?:-[a-z]+)+_[a-z]+\.md$/);
+      expect(lines[0].length).to.be.at.most(40);
+      expect(lines.slice(1, instructionLine)).to.deep.equal(['===', '']);
+      expect(isInstructionBlock(lines[instructionLine], lines[endLine])).to.equal(true);
+      expect(lines.slice(instructionLine + 1, endLine)).to.deep.equal([
         ...draftType.instructions,
         'Use Context for relevant background, such as existing work, decisions, or constraints.'
       ]);
@@ -31,7 +34,7 @@ describe('renderPromptDraft', () => {
       expect(lines[placeholderLine - 1]).to.equal('');
       const [firstHeading, ...remainingHeadings] = draftType.headings;
       expect(lines.filter((line) => /^#+ /.test(line))).to.deep.equal([
-        `# ${firstHeading}`,
+        `## ${firstHeading}`,
         '## Context',
         ...remainingHeadings.map((heading) => `## ${heading}`)
       ]);

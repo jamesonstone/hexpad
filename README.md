@@ -23,6 +23,8 @@ Requires VS Code 1.90 or later. Download a `.vsix` from [GitHub Releases](https:
 2. Type over the selected placeholder. Use **Context** to describe relevant background, such as existing work, decisions, or constraints.
 3. Run **HexPad: Show Instructions** to unfold the guidance in the current draft. It works after saving and reopening the Markdown file.
 
+The first line is a random Markdown filename such as `marie-curie_juggles.md`. With VS Code's default untitled editor label, **Save** suggests that filename. You can change it in the save dialog.
+
 For a bug fix, start with the problem and expected behavior. “After three failed attempts, the request returns an error” gives the agent a specific result to check.
 
 ### Write with Copilot
