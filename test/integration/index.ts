@@ -93,6 +93,8 @@ export async function run(): Promise<void> {
   const draftLines = draft.document.getText().split('\n');
   const commentStart = draftLines.indexOf('<!-- HexPad instructions: feat');
   const afterComment = draftLines.indexOf('-->') + 1;
+  assert.match(draftLines[commentStart + 1], /^You provide inline suggestions for this Markdown draft/);
+  assert.match(draftLines[commentStart + 2], /^Draft purpose: This feature request describes a new capability/);
   assert.equal(await lineAfterCommentStart(draft, commentStart), afterComment, 'A folded comment should be skipped by the cursor');
   await vscode.commands.executeCommand('hexpad.showInstructions');
   assert.equal(await lineAfterCommentStart(draft, commentStart), commentStart + 1, 'Show Instructions should unfold the comment');
@@ -113,12 +115,18 @@ export async function run(): Promise<void> {
     const file = path.join(folder, 'draft.md');
     const introduction = '# Archive work\n\nThe `<!--` delimiter opens a comment.\n\n' +
       '```md\n<!-- HexPad instructions: fix\nExample only.\n-->\n```\n\n';
-    const body = draftLines.slice(commentStart).join('\n').replace('\n## Goal', '\n# Goal');
+    const legacyInstructions = [
+      '<!-- HexPad instructions: feat',
+      'Describe who needs the feature and what they should be able to do.',
+      'Give an observable example that shows the feature is complete.',
+      '-->'
+    ];
+    const body = [...legacyInstructions, ...draftLines.slice(afterComment)].join('\n').replace('\n## Goal', '\n# Goal');
     const legacyPath = path.join(folder, 'legacy.md');
     await writeFile(legacyPath, body);
     const legacy = await vscode.window.showTextDocument(vscode.Uri.file(legacyPath));
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
-    assert.equal(await lineAfterCommentStart(legacy), afterComment - commentStart);
+    assert.equal(await lineAfterCommentStart(legacy), legacyInstructions.length);
     await vscode.commands.executeCommand('hexpad.showInstructions');
     assert.equal(await lineAfterCommentStart(legacy), 1, 'Show Instructions should still unfold a titleless draft');
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
@@ -127,7 +135,7 @@ export async function run(): Promise<void> {
     const editor = await vscode.window.showTextDocument(saved);
     const startLine = introduction.split('\n').length - 1;
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [startLine] });
-    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + afterComment - commentStart);
+    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + legacyInstructions.length);
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
     assert.ok((await lineAfterCommentStart(editor)) > startLine, 'The folded title should hide the comment');
     await vscode.commands.executeCommand('hexpad.showInstructions');

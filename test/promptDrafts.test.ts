@@ -25,8 +25,11 @@ describe('renderPromptDraft', () => {
       expect(lines.slice(1, instructionLine)).to.deep.equal(['===', '']);
       expect(isInstructionBlock(lines[instructionLine], lines[endLine])).to.equal(true);
       expect(lines.slice(instructionLine + 1, endLine)).to.deep.equal([
-        ...draftType.instructions,
-        'Use Context for relevant background, such as existing work, decisions, or constraints.'
+        'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
+        `Draft purpose: ${draftType.purpose}`,
+        'Suggest text that continues the current section, matches the author’s wording, and makes the request clearer.',
+        'Use the facts and constraints the author has provided, including the Context section.',
+        'Leave unknown details for the author to supply.'
       ]);
       expect(lines[placeholderLine]).to.equal(DRAFT_PLACEHOLDER);
       expect(lines.filter((line) => line === DRAFT_PLACEHOLDER)).to.have.length(1);
@@ -43,8 +46,8 @@ describe('renderPromptDraft', () => {
     });
   }
 
-  it('provides distinct guidance and headings by type', () => {
-    expect(new Set(DRAFT_TYPES.map(({ instructions }) => instructions.join('\n'))).size).to.equal(DRAFT_TYPES.length);
+  it('provides a distinct draft purpose and headings for each type', () => {
+    expect(new Set(DRAFT_TYPES.map(({ purpose }) => purpose)).size).to.equal(DRAFT_TYPES.length);
     expect(new Set(DRAFT_TYPES.map(({ headings }) => headings.join('\n'))).size).to.equal(DRAFT_TYPES.length);
   });
 });

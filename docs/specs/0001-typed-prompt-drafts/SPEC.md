@@ -21,9 +21,10 @@ HexPad 0.3.0 used four templates with the same five headings, plus separate inse
 ## REQUIREMENTS
 
 - Expose **HexPad: New** and **HexPad: Show Instructions**.
-- Offer Feature, Bug Fix, Update, Refactor, Docs, Tests, and Performance, with concise headings and guidance tailored to each type.
+- Offer Feature, Bug Fix, Update, Refactor, Docs, Tests, and Performance, with concise headings and a purpose tailored to each type.
 - Include an editable Context section after the first writing section in every new VS Code draft.
 - After selection, show an untitled Markdown draft with one folded instruction comment and the first writing position active.
+- Address the folded instructions to the inline-suggestion model. Describe the selected type's purpose and ask the model to continue the current section using the author's facts and Context.
 - Give each new VS Code draft a random `scientist-name_verb.md` title on the first line.
 - Reveal the actual block from the active draft, including saved drafts, while leaving other Markdown files alone.
 - Open the configured VS Code Chat view for new drafts where supported, add the draft as composer context where available, and return focus to the editor. Chat requests require user submission.

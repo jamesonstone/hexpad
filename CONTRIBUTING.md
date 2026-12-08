@@ -24,7 +24,7 @@ The integration suite uses VS Code 1.90.2 by default. On headless Linux, run `xv
 ## Adding a draft type
 
 1. Add an entry to `DRAFT_TYPES` in `src/drafts/promptDrafts.ts`. Give it a stable Conventional Commits-style ID and a label that makes sense in the picker.
-2. Use one or two headings and write guidance specific to the task. The renderer keeps the instructions in a folded Markdown comment and places the cursor at the first writing position.
+2. Use one or two task-specific headings and describe the purpose of that draft type for the inline-suggestion model. The renderer adds shared model instructions in a folded Markdown comment and places the cursor at the first writing position.
 3. Verify the draft shape with `npm test` and the editor flow with `npm run test:integration`.
 
 ## Pull request expectations
