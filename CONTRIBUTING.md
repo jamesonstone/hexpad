@@ -21,18 +21,11 @@ npm run package
 
 The integration suite uses VS Code 1.90.2 by default. On headless Linux, run `xvfb-run --auto-servernum npm run test:integration`.
 
-## Adding templates
+## Adding a draft type
 
-1. Edit `src/templates/builtinTemplates.ts`.
-2. Add a new template object to `BUILTIN_TEMPLATES` with a unique `id` and descriptive `label`.
-3. Use supported tokens (`{{task}}`, `{{scope}}`, `{{constraints}}`, `{{validation}}`) where appropriate.
-4. If needed, register its command in `src/extension.ts` and declare it under `contributes.commands` in `package.json`.
-
-## Adding lint rules
-
-1. Update `src/lint/promptLintRules.ts`.
-2. Keep rules advisory.
-3. Cover the change in `test/promptLintRules.test.ts`.
+1. Add an entry to `DRAFT_TYPES` in `src/drafts/promptDrafts.ts`. Give it a stable Conventional Commits-style ID and a label that makes sense in the picker.
+2. Use one or two headings and write guidance specific to the task. The renderer keeps the instructions in a folded Markdown comment and places the cursor at the first writing position.
+3. Verify the draft shape with `npm test` and the editor flow with `npm run test:integration`.
 
 ## Pull request expectations
 

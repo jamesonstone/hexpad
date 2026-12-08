@@ -19,7 +19,7 @@
 
 | Suite | Type | Environment | Command | Automation | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Extension smoke test | Extension Development Host | VS Code 1.90.2 | `npm run test:integration` | CI | Command activation, draft creation, template insertion, and diagnostic refresh |
+| Extension smoke test | Extension Development Host | VS Code 1.90.2 | `npm run test:integration` | CI | Two-command surface, picker cancellation, draft creation, typing position, and folding for new and saved drafts |
 
 ## Environment Preflights
 
@@ -53,4 +53,4 @@
 ## Known Gaps
 
 - Record partial, blocked, skipped, and unavailable validation literally
-- Copilot inline suggestions use the user's account. Verify them in a Markdown draft in a signed-in VS Code window.
+- For manual Copilot validation, create a draft in a signed-in Insiders development window. Confirm Chat opens beside it, check whether the draft appears in the composer, and type under its first heading to try an inline suggestion.

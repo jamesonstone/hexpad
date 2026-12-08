@@ -1,59 +1,92 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as vscode from 'vscode';
 
-async function diagnosticsFor(document: vscode.TextDocument, count: number): Promise<vscode.Diagnostic[]> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const diagnostics = vscode.languages.getDiagnostics(document.uri).filter((entry) => entry.source === 'Hexpad');
-    if (diagnostics.length === count) {
-      return diagnostics;
-    }
+async function dismissTypePicker(): Promise<void> {
+  let done = false;
+  const command = vscode.commands.executeCommand('hexpad.new').then(() => { done = true; });
+  for (let attempt = 0; attempt < 40 && !done; attempt++) {
     await delay(50);
+    await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
   }
-  throw new Error(`Expected ${count} HexPad diagnostics for ${document.uri}`);
+  assert.ok(done, 'Escape should dismiss the draft picker');
+  await command;
+}
+
+async function selectFirstType(previous: vscode.TextDocument): Promise<vscode.TextEditor> {
+  const command = vscode.commands.executeCommand('hexpad.new');
+  for (let attempt = 0; attempt < 40 && vscode.window.activeTextEditor?.document === previous; attempt++) {
+    await delay(50);
+    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+  }
+  const draft = vscode.window.activeTextEditor;
+  assert.ok(draft && draft.document !== previous, 'The picker should open a new editor');
+  await command;
+  return draft;
+}
+
+async function lineAfterCommentStart(editor: vscode.TextEditor, startLine = 0): Promise<number> {
+  editor.selection = new vscode.Selection(startLine, 0, startLine, 0);
+  await vscode.commands.executeCommand('cursorDown');
+  for (let attempt = 0; attempt < 20 && editor.selection.active.line === startLine; attempt++) {
+    await delay(25);
+  }
+  return editor.selection.active.line;
 }
 
 export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension('jamesonstone.hexpad');
   assert.ok(extension, 'VS Code should find the HexPad manifest');
 
-  const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: 'Keep me\nReplace me\n' });
-  const editor = await vscode.window.showTextDocument(document);
-  editor.selection = new vscode.Selection(1, 0, 1, 'Replace me'.length);
-  await vscode.commands.executeCommand('hexpad.insertIntentHeader');
-  assert.ok(extension.isActive, 'A palette command should activate the extension');
-  assert.match(document.getText(), /^Keep me\n## Purpose/);
-  assert.ok(!document.getText().includes('Replace me'));
-  await diagnosticsFor(document, 0);
+  const original = await vscode.workspace.openTextDocument({ language: 'markdown', content: '# Keep me\n' });
+  await vscode.window.showTextDocument(original);
+  await dismissTypePicker();
+  assert.equal(vscode.window.activeTextEditor?.document, original);
+  await vscode.commands.executeCommand('hexpad.showInstructions');
+  assert.equal(original.getText(), '# Keep me\n');
+  assert.ok(extension.isActive, 'The contributed commands should activate HexPad');
+  assert.deepEqual((await vscode.commands.getCommands()).filter((id) => id.startsWith('hexpad.')).sort(), [
+    'hexpad.new',
+    'hexpad.showInstructions'
+  ]);
 
-  // A view item dispatches this command with its template ID.
-  await vscode.commands.executeCommand('hexpad.templates.focus');
-  await vscode.window.showTextDocument(document);
-  const end = document.positionAt(document.getText().length);
-  editor.selection = new vscode.Selection(end, end);
-  await vscode.commands.executeCommand('hexpad.insertTemplateFromView', 'bugfix-prompt-skeleton');
-  assert.match(document.getText(), /- Regression risks\n$/);
-
-  const edit = (text: string) =>
-    editor.edit((builder) => builder.replace(new vscode.Range(0, 0, document.lineCount, 0), text));
-  assert.ok(await edit('## Purpose\nDo the work.\n'));
-  await vscode.commands.executeCommand('hexpad.lintCurrentPrompt');
-  const warnings = await diagnosticsFor(document, 4);
-  assert.ok(warnings.every((warning) => warning.severity === vscode.DiagnosticSeverity.Warning));
-  assert.ok(await edit('## Purpose\nDo the work.\n## Scope\nOne file.\n## Constraints\nNo new dependencies.\n' +
-    '## Validation\nRun tests.\n## Output Format\nA summary.\n'));
-  await diagnosticsFor(document, 0);
-
-  const draftCommand = vscode.commands.executeCommand('hexpad.newPromptDraft');
-  for (let attempt = 0; attempt < 40 && vscode.window.activeTextEditor?.document === document; attempt++) {
-    await delay(50);
-    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-  }
-  const draft = vscode.window.activeTextEditor;
-  assert.ok(draft && draft.document !== document, 'The draft command should open a new editor');
-  await draftCommand;
+  const draft = await selectFirstType(original);
+  assert.equal(vscode.window.activeTextEditor, draft);
   assert.equal(draft.document.languageId, 'markdown');
   assert.equal(draft.document.isUntitled, true);
-  assert.equal(draft.document.getText(draft.selection), 'TBD');
-  assert.match(draft.document.getText(), /<!-- .* -->/);
+  assert.match(draft.document.getText(), /^<!-- HexPad instructions: feat\n/);
+  assert.match(draft.document.getText(), /\n# Goal\n\n…\n\n## Done when\n$/);
+  assert.equal(draft.document.getText(draft.selection), '…');
+  assert.ok(await draft.edit((builder) => builder.replace(draft.selection, 'Add search to the archive.')));
+  assert.match(draft.document.getText(), /\n# Goal\n\nAdd search to the archive\.\n\n/);
+
+  const afterComment = draft.document.getText().split('\n').indexOf('-->') + 1;
+  assert.equal(await lineAfterCommentStart(draft), afterComment, 'A folded comment should be skipped by the cursor');
+  await vscode.commands.executeCommand('hexpad.showInstructions');
+  assert.equal(await lineAfterCommentStart(draft), 1, 'Show Instructions should unfold the comment');
+
+  const folder = await mkdtemp(path.join(tmpdir(), 'hexpad-reopen-'));
+  try {
+    const file = path.join(folder, 'draft.md');
+    const introduction = '# Archive work\n\nThe `<!--` delimiter opens a comment.\n\n' +
+      '```md\n<!-- HexPad instructions: fix\nExample only.\n-->\n```\n\n';
+    await writeFile(file, introduction + draft.document.getText().replace('Describe who needs', 'Explain who needs'));
+    const saved = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+    const editor = await vscode.window.showTextDocument(saved);
+    const startLine = introduction.split('\n').length - 1;
+    await vscode.commands.executeCommand('editor.fold', { selectionLines: [startLine] });
+    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + afterComment);
+    await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
+    assert.ok((await lineAfterCommentStart(editor)) > startLine, 'The folded title should hide the comment');
+    await vscode.commands.executeCommand('hexpad.showInstructions');
+    assert.equal(await lineAfterCommentStart(editor), 1, 'Show Instructions should unfold the enclosing heading');
+    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + 1);
+    assert.match(saved.lineAt(startLine + 1).text, /^Explain who needs/);
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 }
