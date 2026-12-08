@@ -24,6 +24,7 @@ HexPad 0.3.0 used four templates with the same five headings, plus separate inse
 - Offer Feature, Bug Fix, Update, Refactor, Docs, Tests, and Performance, with concise headings and guidance tailored to each type.
 - Include an editable Context section after the first writing section in every new VS Code draft.
 - After selection, show an untitled Markdown draft with one folded instruction comment and the first writing position active.
+- Give each new VS Code draft a random `scientist-name_verb.md` title on the first line.
 - Reveal the actual block from the active draft, including saved drafts, while leaving other Markdown files alone.
 - Open the configured VS Code Chat view for new drafts where supported, add the draft as composer context where available, and return focus to the editor. Chat requests require user submission.
 
@@ -34,6 +35,7 @@ Replace the template and lint paths with a typed draft catalog and the two comma
 ## DECISIONS
 
 - The instruction block belongs to the document so it survives saving, editing, and reopening the draft. Markdown preview hides the comment while the text remains available to editor completions as context.
+- Underline the first line to make it a Markdown heading while keeping the filename bare for VS Code's content-based tab label and save suggestion.
 - Chat is a companion to the editor. Use VS Code's own commands and layout so HexPad can still create drafts when Chat is unavailable or disabled.
 
 ## DISCOVERIES

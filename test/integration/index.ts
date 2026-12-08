@@ -29,6 +29,7 @@ async function selectFirstType(previous: vscode.TextDocument): Promise<vscode.Te
 }
 
 async function lineAfterCommentStart(editor: vscode.TextEditor, startLine = 0): Promise<number> {
+  await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
   editor.selection = new vscode.Selection(startLine, 0, startLine, 0);
   await vscode.commands.executeCommand('cursorDown');
   for (let attempt = 0; attempt < 20 && editor.selection.active.line === startLine; attempt++) {
@@ -37,11 +38,29 @@ async function lineAfterCommentStart(editor: vscode.TextEditor, startLine = 0): 
   return editor.selection.active.line;
 }
 
+async function acceptSuggestedFilename(): Promise<void> {
+  let done = false;
+  const command = vscode.commands.executeCommand('workbench.action.files.save').then(() => { done = true; });
+  for (let attempt = 0; attempt < 60 && !done; attempt++) {
+    await delay(50);
+    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+  }
+  if (!done) {
+    await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
+  }
+  assert.ok(done, 'Save should accept the suggested filename');
+  await command;
+}
+
 export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension('jamesonstone.hexpad');
   assert.ok(extension, 'VS Code should find the HexPad manifest');
 
-  const original = await vscode.workspace.openTextDocument({ language: 'markdown', content: '# Keep me\n' });
+  const workspace = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
+  assert.ok(workspace, 'The extension host should open a temporary workspace for the Save dialog');
+  const originalPath = path.join(workspace, 'seed.md');
+  await writeFile(originalPath, '# Keep me\n');
+  const original = await vscode.workspace.openTextDocument(vscode.Uri.file(originalPath));
   await vscode.window.showTextDocument(original);
   await dismissTypePicker();
   assert.equal(vscode.window.activeTextEditor?.document, original);
@@ -57,33 +76,58 @@ export async function run(): Promise<void> {
   assert.equal(vscode.window.activeTextEditor, draft);
   assert.equal(draft.document.languageId, 'markdown');
   assert.equal(draft.document.isUntitled, true);
-  assert.match(draft.document.getText(), /^<!-- HexPad instructions: feat\n/);
-  assert.match(draft.document.getText(), /\n# Goal\n\n…\n\n## Context\n\n## Done when\n$/);
+  const title = draft.document.lineAt(0).text;
+  assert.match(title, /^[a-z]+(?:-[a-z]+)+_[a-z]+\.md$/);
+  assert.equal(vscode.window.tabGroups.activeTabGroup.activeTab?.label, title);
+  assert.match(draft.document.getText(), /^[^\n]+\n===\n\n<!-- HexPad instructions: feat\n/);
+  assert.match(draft.document.getText(), /\n## Goal\n\n…\n\n## Context\n\n## Done when\n$/);
   assert.equal(draft.document.getText(draft.selection), '…');
   assert.ok(await draft.edit((builder) => builder.replace(draft.selection, 'Add search to the archive.')));
-  assert.match(draft.document.getText(), /\n# Goal\n\nAdd search to the archive\.\n\n/);
+  assert.match(draft.document.getText(), /\n## Goal\n\nAdd search to the archive\.\n\n/);
   const contextLine = draft.document.getText().split('\n').indexOf('## Context');
   assert.ok(await draft.edit((builder) => {
     builder.insert(new vscode.Position(contextLine + 1, 0), '\nThe archive already groups posts by year.\n');
   }));
   assert.match(draft.document.getText(), /\n## Context\n\nThe archive already groups posts by year\.\n\n## Done when\n/);
 
-  const afterComment = draft.document.getText().split('\n').indexOf('-->') + 1;
-  assert.equal(await lineAfterCommentStart(draft), afterComment, 'A folded comment should be skipped by the cursor');
+  const draftLines = draft.document.getText().split('\n');
+  const commentStart = draftLines.indexOf('<!-- HexPad instructions: feat');
+  const afterComment = draftLines.indexOf('-->') + 1;
+  assert.equal(await lineAfterCommentStart(draft, commentStart), afterComment, 'A folded comment should be skipped by the cursor');
   await vscode.commands.executeCommand('hexpad.showInstructions');
-  assert.equal(await lineAfterCommentStart(draft), 1, 'Show Instructions should unfold the comment');
+  assert.equal(await lineAfterCommentStart(draft, commentStart), commentStart + 1, 'Show Instructions should unfold the comment');
+  await acceptSuggestedFilename();
+  const savedPath = path.join(workspace, title);
+  assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, savedPath);
+  await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  const reopened = await vscode.workspace.openTextDocument(vscode.Uri.file(savedPath));
+  assert.equal(reopened.getText(), draftLines.join('\n'));
+  const reopenedEditor = await vscode.window.showTextDocument(reopened);
+  await vscode.commands.executeCommand('editor.fold', { selectionLines: [commentStart] });
+  assert.equal(await lineAfterCommentStart(reopenedEditor, commentStart), afterComment);
+  await vscode.commands.executeCommand('hexpad.showInstructions');
+  assert.equal(await lineAfterCommentStart(reopenedEditor, commentStart), commentStart + 1);
 
   const folder = await mkdtemp(path.join(tmpdir(), 'hexpad-reopen-'));
   try {
     const file = path.join(folder, 'draft.md');
     const introduction = '# Archive work\n\nThe `<!--` delimiter opens a comment.\n\n' +
       '```md\n<!-- HexPad instructions: fix\nExample only.\n-->\n```\n\n';
-    await writeFile(file, introduction + draft.document.getText().replace('Describe who needs', 'Explain who needs'));
+    const body = draftLines.slice(commentStart).join('\n').replace('\n## Goal', '\n# Goal');
+    const legacyPath = path.join(folder, 'legacy.md');
+    await writeFile(legacyPath, body);
+    const legacy = await vscode.window.showTextDocument(vscode.Uri.file(legacyPath));
+    await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
+    assert.equal(await lineAfterCommentStart(legacy), afterComment - commentStart);
+    await vscode.commands.executeCommand('hexpad.showInstructions');
+    assert.equal(await lineAfterCommentStart(legacy), 1, 'Show Instructions should still unfold a titleless draft');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await writeFile(file, introduction + body.replace('Describe who needs', 'Explain who needs'));
     const saved = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
     const editor = await vscode.window.showTextDocument(saved);
     const startLine = introduction.split('\n').length - 1;
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [startLine] });
-    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + afterComment);
+    assert.equal(await lineAfterCommentStart(editor, startLine), startLine + afterComment - commentStart);
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
     assert.ok((await lineAfterCommentStart(editor)) > startLine, 'The folded title should hide the comment');
     await vscode.commands.executeCommand('hexpad.showInstructions');

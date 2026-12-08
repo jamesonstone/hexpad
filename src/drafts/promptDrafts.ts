@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+
 interface DraftType {
   readonly id: string;
   readonly label: string;
@@ -81,23 +83,43 @@ export const DRAFT_TYPES: readonly DraftType[] = [
 
 export const DRAFT_PLACEHOLDER = '…';
 
-export function renderPromptDraft(draftType: DraftType): { content: string; placeholderLine: number } {
+const SCIENTISTS = [
+  'ada-lovelace', 'albert-einstein', 'carl-sagan', 'charles-darwin',
+  'chien-shiung-wu', 'galileo-galilei', 'grace-hopper', 'isaac-newton',
+  'jane-goodall', 'katherine-johnson', 'louis-pasteur', 'marie-curie',
+  'niels-bohr', 'richard-feynman', 'rosalind-franklin', 'tu-youyou'
+];
+
+const VERBS = [
+  'cartwheels', 'doodles', 'frolics', 'giggles',
+  'glides', 'hiccups', 'juggles', 'moonwalks',
+  'pirouettes', 'scoots', 'splashes', 'stargazes',
+  'tinkers', 'waltzes', 'whirls', 'whisks'
+];
+
+export function renderPromptDraft(
+  draftType: DraftType
+): { content: string; instructionLine: number; placeholderLine: number } {
+  const title = `${SCIENTISTS[randomInt(SCIENTISTS.length)]}_${VERBS[randomInt(VERBS.length)]}.md`;
   const [firstHeading, ...remainingHeadings] = draftType.headings;
-  const lines = [
+  // A Setext heading leaves the first line available as the suggested filename.
+  const lines = [title, '===', ''];
+  const instructionLine = lines.length;
+  lines.push(
     `<!-- HexPad instructions: ${draftType.id}`,
     ...draftType.instructions,
     'Use Context for relevant background, such as existing work, decisions, or constraints.',
     '-->',
     '',
-    `# ${firstHeading}`,
+    `## ${firstHeading}`,
     ''
-  ];
+  );
   const placeholderLine = lines.length;
   lines.push(DRAFT_PLACEHOLDER, '', '## Context');
   for (const heading of remainingHeadings) {
     lines.push('', `## ${heading}`);
   }
-  return { content: `${lines.join('\n')}\n`, placeholderLine };
+  return { content: `${lines.join('\n')}\n`, instructionLine, placeholderLine };
 }
 
 export function isInstructionBlock(startLine: string, endLine: string): boolean {

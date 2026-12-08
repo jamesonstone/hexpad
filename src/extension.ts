@@ -5,13 +5,23 @@ import { DRAFT_PLACEHOLDER, DRAFT_TYPES, isInstructionBlock, renderPromptDraft }
 const INSTRUCTIONS_HINT = 'Open a draft created with HexPad: New to show its instructions.';
 
 function leadingInstructionRange(document: vscode.TextDocument): vscode.FoldingRange | undefined {
-  const close = document.getText().indexOf('-->');
+  const text = document.getText();
+  const opening = text.indexOf('<!--');
+  if (opening < 0) {
+    return undefined;
+  }
+  const beforeComment = text.slice(0, opening).trim();
+  if (beforeComment && !/^[^\r\n]+\r?\n=+$/.test(beforeComment)) {
+    return undefined;
+  }
+  const close = text.indexOf('-->', opening);
   if (close < 0) {
     return undefined;
   }
+  const start = document.positionAt(opening).line;
   const end = document.positionAt(close).line;
-  if (isInstructionBlock(document.lineAt(0).text, document.lineAt(end).text)) {
-    return new vscode.FoldingRange(0, end, vscode.FoldingRangeKind.Comment);
+  if (isInstructionBlock(document.lineAt(start).text, document.lineAt(end).text)) {
+    return new vscode.FoldingRange(start, end, vscode.FoldingRangeKind.Comment);
   }
   return undefined;
 }
@@ -34,14 +44,14 @@ async function newDraft(): Promise<void> {
     return;
   }
 
-  const { content, placeholderLine } = renderPromptDraft(draftType);
+  const { content, instructionLine, placeholderLine } = renderPromptDraft(draftType);
   const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
   const editor = await vscode.window.showTextDocument(document, {
     preview: false,
     selection: new vscode.Range(placeholderLine, 0, placeholderLine, DRAFT_PLACEHOLDER.length)
   });
   if (vscode.window.activeTextEditor === editor) {
-    await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
+    await vscode.commands.executeCommand('editor.fold', { selectionLines: [instructionLine] });
     await openDraftChat(editor);
   }
 }
