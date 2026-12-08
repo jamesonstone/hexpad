@@ -1,5 +1,6 @@
 node_modules/
 out/
+/standalone/dist/
 .vscode-test/
 *.vsix
 .DS_Store
