@@ -1,94 +1,140 @@
-# Scaffolded by Kit. This workflow is project owned.
-# Publishes tags and GitHub Releases only; it does not build or deploy the application.
-# Enriched Linear/GitHub changelog is retained as an artifact; published release notes stay subject based.
-concurrency:
-    cancel-in-progress: false
-    group: mint-release-${{ github.repository }}
-jobs:
-    publish:
-        if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.deleted == false }}
-        permissions:
-            contents: write
-        runs-on: ubuntu-latest
-        steps:
-            - name: Check out the triggering commit
-              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-              with:
-                fetch-depth: 0
-                ref: ${{ github.sha }}
-            - env:
-                GH_TOKEN: ${{ github.token }}
-              id: kit_mint_latest
-              name: Resolve latest stable Mint release
-              run: |
-                #!/usr/bin/env bash
-                set -euo pipefail
-
-                if ! command -v gh >/dev/null 2>&1; then
-                  echo 'GitHub CLI (gh) is required to resolve the latest Mint release. Install gh on the runner or add a setup step before Mint.' >&2
-                  exit 1
-                fi
-
-                tag=$(gh api --hostname github.com repos/jamesonstone/mint/releases/latest \
-                  --jq 'select(.draft == false and .prerelease == false and .published_at != null) | .tag_name')
-                if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-                  echo 'Mint latest release is not a published stable SemVer tag.' >&2
-                  exit 1
-                fi
-
-                printf 'ref=refs/tags/%s\n' "$tag" >> "$GITHUB_OUTPUT"
-              shell: bash
-            - name: Check out published Mint Action
-              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-              with:
-                path: .git/kit-mint-action
-                persist-credentials: false
-                ref: ${{ steps.kit_mint_latest.outputs.ref }}
-                repository: jamesonstone/mint
-            - env:
-                GOWORK: "off"
-              id: kit_mint_release
-              name: Resolve Mint release metadata
-              uses: ./.git/kit-mint-action
-              with:
-                command: release-resolve
-                commitish: ${{ github.sha }}
-            - env:
-                GOWORK: "off"
-              id: kit_mint_changelog
-              if: ${{ steps.kit_mint_release.outputs.needs_git_tag == 'true' && steps.kit_mint_release.outputs.commit_count != '0' }}
-              name: Generate enriched Mint changelog
-              uses: ./.git/kit-mint-action
-              with:
-                command: changelog
-                current-ref: ${{ steps.kit_mint_release.outputs.target_sha }}
-                current-tag: ${{ steps.kit_mint_release.outputs.version_tag }}
-                output: ${{ runner.temp }}/kit-mint-CHANGELOG.md
-                owner: ${{ github.repository_owner }}
-                prev-tag: ${{ steps.kit_mint_release.outputs.base_tag }}
-                repo: ${{ github.event.repository.name }}
-            - if: ${{ steps.kit_mint_release.outputs.needs_git_tag == 'true' && steps.kit_mint_release.outputs.commit_count != '0' }}
-              name: Retain enriched Mint changelog
-              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-              with:
-                if-no-files-found: error
-                name: mint-changelog-${{ steps.kit_mint_release.outputs.version_tag }}
-                path: ${{ runner.temp }}/kit-mint-CHANGELOG.md
-            - env:
-                GOWORK: "off"
-              name: Publish immutable release state
-              uses: ./.git/kit-mint-action
-              with:
-                command: release-publish
-                commitish: ${{ github.sha }}
-                github-token: ${{ github.token }}
-                owner: ${{ github.repository_owner }}
-                repo: ${{ github.event.repository.name }}
-        timeout-minutes: 15
+# Project-owned Mint release workflow, originally scaffolded by Kit.
 name: Mint release
-"on":
-    push:
-        branches:
-            - main
+
+on:
+  push:
+    branches: [main]
+
 permissions:
-    contents: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: mint-release-${{ github.repository }}
+  queue: max
+
+jobs:
+  resolve:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.mint.outputs.version_tag }}
+      target: ${{ steps.mint.outputs.target_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check for releasable changes
+        id: eligibility
+        run: bash .github/scripts/release-eligible.sh "$GITHUB_SHA" origin/main >> "$GITHUB_OUTPUT"
+      - name: Resolve release metadata with Mint
+        id: mint
+        if: steps.eligibility.outputs.eligible == 'true'
+        uses: jamesonstone/mint@11ff77e1360f4d15693a79451646129ea9019088 # v2.2.0
+        with:
+          command: release-resolve
+          go-version: '1.26.x'
+      - name: Prepare release notes
+        if: steps.mint.outputs.version_tag != ''
+        env:
+          NEW_TAG: ${{ steps.mint.outputs.needs_git_tag }}
+          RELEASE_TAG: ${{ steps.mint.outputs.version_tag }}
+          RELEASE_NOTES: ${{ steps.mint.outputs.release_notes }}
+        run: |
+          notes="$RUNNER_TEMP/release-notes.md"
+          if [[ "$NEW_TAG" == false ]]; then
+            # Keep the original release notes when publication is retried.
+            git for-each-ref --format='%(contents)' "refs/tags/$RELEASE_TAG" > "$notes"
+          fi
+          if [[ ! -s "$notes" ]]; then
+            printf '%s\n' "$RELEASE_NOTES" > "$notes"
+          fi
+      - name: Generate enriched Mint changelog
+        if: steps.mint.outputs.needs_git_tag == 'true'
+        env:
+          MINT_GITHUB_TOKEN: ${{ github.token }}
+          BASE_TAG: ${{ steps.mint.outputs.base_tag }}
+          RELEASE_TAG: ${{ steps.mint.outputs.version_tag }}
+          TARGET_SHA: ${{ steps.mint.outputs.target_sha }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          mint changelog --prev-tag "$BASE_TAG" --current-tag "$RELEASE_TAG" --current-ref "$TARGET_SHA" \
+            --owner "$OWNER" --repo "$REPOSITORY" --output "$RUNNER_TEMP/mint-changelog.md"
+      - name: Retain release notes and changelog
+        if: steps.mint.outputs.version_tag != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mint-changelog-${{ steps.mint.outputs.version_tag }}
+          path: |
+            ${{ runner.temp }}/release-notes.md
+            ${{ runner.temp }}/mint-changelog.md
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    needs: resolve
+    if: needs.resolve.outputs.tag != ''
+    uses: ./.github/workflows/ci.yaml
+    with:
+      release-tag: ${{ needs.resolve.outputs.tag }}
+
+  publish:
+    needs: [resolve, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.resolve.outputs.target }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mint-changelog-${{ needs.resolve.outputs.tag }}
+          path: ${{ runner.temp }}/hexpad-release
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: hexpad-vsix
+          path: ${{ runner.temp }}/hexpad-release
+      - name: Set up Mint
+        uses: jamesonstone/mint@11ff77e1360f4d15693a79451646129ea9019088 # v2.2.0
+        with:
+          command: none
+          go-version: '1.26.x'
+      # Tags pushed with GITHUB_TOKEN do not start another workflow. Publish and
+      # attach the tested VSIX in this run without executing repository code.
+      - name: Publish GitHub Release and attach the tested VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          TARGET_SHA: ${{ needs.resolve.outputs.target }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.event.repository.name }}
+        run: |
+          release_dir="$RUNNER_TEMP/hexpad-release"
+          notes="$release_dir/release-notes.md"
+          asset="hexpad-${RELEASE_TAG#v}.vsix"
+          test -s "$release_dir/$asset"
+          mint release tag --tag "$RELEASE_TAG" --target "$TARGET_SHA" --notes-file "$notes" --push
+          mint release github --owner "$OWNER" --repo "$REPOSITORY" \
+            --tag "$RELEASE_TAG" --target "$TARGET_SHA" --notes-file "$notes"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+            jq -c --arg name "$asset" '[.assets[] | select(.name == $name)][0]')
+          if jq -e '.state == "uploaded" and .size > 0' <<< "$existing" > /dev/null; then
+            exit 0
+          fi
+          if [[ "$existing" != null ]]; then
+            # A failed GitHub upload can leave an empty starter entry that blocks retry.
+            starter=$(jq -er 'select(.state == "starter" and .size == 0 and
+              .uploader.login == "github-actions[bot]") | .id' <<< "$existing") ||
+              { echo "Unexpected release asset state for $asset"; exit 1; }
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$starter"
+          fi
+          gh release upload "$RELEASE_TAG" "$release_dir/$asset" --repo "$GITHUB_REPOSITORY"

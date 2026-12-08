@@ -13,6 +13,7 @@
   ],
   "activationEvents": [
     "onCommand:hexpad.newPromptDraft",
+    "onCommand:hexpad.newPromptDraftWithPrefill",
     "onCommand:hexpad.insertIntentHeader",
     "onCommand:hexpad.insertCodingAgentSkeleton",
     "onCommand:hexpad.insertBugfixPromptSkeleton",
@@ -26,6 +27,10 @@
       {
         "command": "hexpad.newPromptDraft",
         "title": "Hexpad: New Prompt Draft"
+      },
+      {
+        "command": "hexpad.newPromptDraftWithPrefill",
+        "title": "Hexpad: New Prompt Draft with Prefill"
       },
       {
         "command": "hexpad.insertIntentHeader",
@@ -62,6 +67,7 @@
     "watch": "tsc -watch -p ./",
     "lint": "eslint src test --ext .ts",
     "test": "mocha -r ts-node/register test/**/*.test.ts",
+    "test:integration": "npm run build && tsc -p tsconfig.test.json && node out/test/runExtensionTests.js",
     "package": "npm run build && vsce package"
   },
   "keywords": [
@@ -77,9 +83,10 @@
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
-    "@types/vscode": "^1.90.0",
+    "@types/vscode": "1.90.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.75.0",
+    "@vscode/test-electron": "2.5.2",
     "@vscode/vsce": "^4.1.1",
     "chai": "^6.3.0",
     "eslint": "^8.57.1",

@@ -1,5 +1,7 @@
 import { expect } from 'chai';
-import { findPromptSectionLine, lintPromptText } from '../src/lint/promptLintRules';
+import { lintPromptText } from '../src/lint/promptLintRules';
+import { BUILTIN_TEMPLATES } from '../src/templates/builtinTemplates';
+import { renderTemplate } from '../src/templates/templateEngine';
 
 describe('lintPromptText', () => {
   it('returns no warnings when all required sections exist', () => {
@@ -45,16 +47,82 @@ describe('lintPromptText', () => {
     expect(sections).to.include.members(['Purpose', 'Validation']);
   });
 
-  it('reports the line containing a matching section', () => {
-    const text = `# Intro\n\n## Purpose\nDo X\n\n## Scope\nDo Y`;
-
-    expect(findPromptSectionLine(text, 'Purpose')).to.equal(2);
-    expect(findPromptSectionLine(text, 'Validation')).to.equal(undefined);
-  });
   it('does not locate a section after a split opening-hash line', () => {
     const text = `##\nPurpose\nDo X`;
 
-    expect(lintPromptText(text).map((warning) => warning.section)).to.include('Purpose');
-    expect(findPromptSectionLine(text, 'Purpose')).to.equal(undefined);
+    expect(lintPromptText(text)[0]).to.include({ section: 'Purpose', code: 'missing-section' });
+  });
+
+  it('ignores section headings inside fenced examples', () => {
+    const text = [
+      '````markdown',
+      '## Purpose',
+      '```',
+      '## Scope',
+      '````',
+      '~~~markdown',
+      '## Constraints',
+      '~~~',
+      '## Validation',
+      '```sh',
+      'npm test',
+      '```',
+      '## Output Format',
+      'Summary'
+    ].join('\n');
+
+    expect(lintPromptText(text).map(({ section }) => section)).to.deep.equal(['Purpose', 'Scope', 'Constraints']);
+  });
+
+  it('anchors empty sections and placeholders on the relevant lines', () => {
+    const text = [
+      '## Purpose',
+      'Fix the bug: TBD',
+      '## Scope',
+      '<!-- List the files that may change.',
+      '### Revision notes',
+      '-->',
+      '## Constraints',
+      'Keep the API compatible.',
+      '- [ ] TBD',
+      '## Validation: Run unit tests',
+      '## Output Format',
+      '### Summary',
+      'State what changed.'
+    ].join('\r\n');
+
+    expect(lintPromptText(text).map(({ section, code, line }) => ({ section, code, line }))).to.deep.equal([
+      { section: 'Purpose', code: 'incomplete-section', line: 1 },
+      { section: 'Scope', code: 'incomplete-section', line: 2 },
+      { section: 'Constraints', code: 'incomplete-section', line: 8 }
+    ]);
+  });
+
+  it('stops an empty section at the next peer heading', () => {
+    const text = `## Purpose\n## Notes\nA separate section.\n## Scope\nOnly one file.`;
+
+    expect(lintPromptText(text)[0]).to.include({ section: 'Purpose', code: 'incomplete-section', line: 0 });
+  });
+
+  it('reports unfilled sections for every built-in scaffold', () => {
+    for (const template of BUILTIN_TEMPLATES) {
+      const warnings = lintPromptText(renderTemplate(template.content, {}));
+
+      expect(warnings.map(({ section }) => section), template.id).to.deep.equal([
+        'Purpose',
+        'Scope',
+        'Constraints',
+        'Validation'
+      ]);
+      expect(warnings.every(({ code }) => code === 'incomplete-section'), template.id).to.equal(true);
+    }
+  });
+
+  it('reports an incomplete repeated section even when the first is complete', () => {
+    const text = `## Scope\nOne file.\n## Scope\nTBD`;
+    const warnings = lintPromptText(text).filter(({ section }) => section === 'Scope');
+
+    expect(warnings).to.have.length(1);
+    expect(warnings[0]).to.include({ code: 'incomplete-section', line: 3 });
   });
 });

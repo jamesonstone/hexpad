@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { ensurePreferredDocumentType, insertTextToActiveEditor } from './editorInsert';
+import { insertTextToActiveEditor, warnIfUnexpectedDocumentType } from './editorInsert';
 import { BUILTIN_TEMPLATES, getTemplateById } from '../templates/builtinTemplates';
 import { renderTemplate } from '../templates/templateEngine';
 import { PromptTemplate, TemplateId, TemplateVariables } from '../types/templates';
@@ -51,8 +51,9 @@ async function collectTemplateVariables(): Promise<TemplateVariables | undefined
   return { task, scope, constraints, validation };
 }
 
-async function insertTemplate(template: PromptTemplate, variables?: TemplateVariables): Promise<void> {
-  const rendered = renderTemplate(template.content, variables ?? {});
+async function insertTemplate(template: PromptTemplate): Promise<void> {
+  warnIfUnexpectedDocumentType();
+  const rendered = renderTemplate(template.content, {});
   const inserted = await insertTextToActiveEditor(rendered);
   if (!inserted) {
     return;
@@ -61,18 +62,16 @@ async function insertTemplate(template: PromptTemplate, variables?: TemplateVari
   void vscode.window.showInformationMessage(`Inserted Hexpad template: ${template.label}`);
 }
 
-export function createNewPromptDraftCommand(): () => Promise<void> {
+export function createNewPromptDraftCommand(prefill = false): () => Promise<void> {
   return async () => {
-    await ensurePreferredDocumentType();
-
     const templateChoice = await vscode.window.showQuickPick(
       BUILTIN_TEMPLATES.map((template) => ({
         label: template.label,
         description: template.description,
-        templateId: template.id
+        template
       })),
       {
-        title: 'Hexpad: New Prompt Draft',
+        title: prefill ? 'Hexpad: New Prompt Draft with Prefill' : 'Hexpad: New Prompt Draft',
         placeHolder: 'Choose a prompt template'
       }
     );
@@ -81,22 +80,24 @@ export function createNewPromptDraftCommand(): () => Promise<void> {
       return;
     }
 
-    const template = getTemplateById(templateChoice.templateId);
-    if (!template) {
-      return;
-    }
-
-    const variables = await collectTemplateVariables();
+    const variables = prefill ? await collectTemplateVariables() : {};
     if (!variables) {
       return;
     }
-    await insertTemplate(template, variables);
+    const content = renderTemplate(templateChoice.template.content, variables);
+    const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
+    const editor = await vscode.window.showTextDocument(document);
+    const placeholder = /^(?:- )?TBD$/m.exec(content);
+    if (placeholder) {
+      const end = placeholder.index + placeholder[0].length;
+      editor.selection = new vscode.Selection(document.positionAt(end - 'TBD'.length), document.positionAt(end));
+      editor.revealRange(editor.selection);
+    }
   };
 }
 
 export function createDirectInsertCommand(commandId: keyof typeof DIRECT_COMMAND_MAP): () => Promise<void> {
   return async () => {
-    await ensurePreferredDocumentType();
     const template = getTemplateById(DIRECT_COMMAND_MAP[commandId]);
     if (!template) {
       return;
@@ -108,7 +109,6 @@ export function createDirectInsertCommand(commandId: keyof typeof DIRECT_COMMAND
 
 export function createInsertTemplateByIdCommand(): (templateId: TemplateId) => Promise<void> {
   return async (templateId: TemplateId) => {
-    await ensurePreferredDocumentType();
     const template = getTemplateById(templateId);
     if (!template) {
       void vscode.window.showWarningMessage('Unknown Hexpad template.');
