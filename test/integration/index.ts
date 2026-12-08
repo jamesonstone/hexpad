@@ -58,10 +58,15 @@ export async function run(): Promise<void> {
   assert.equal(draft.document.languageId, 'markdown');
   assert.equal(draft.document.isUntitled, true);
   assert.match(draft.document.getText(), /^<!-- HexPad instructions: feat\n/);
-  assert.match(draft.document.getText(), /\n# Goal\n\n…\n\n## Done when\n$/);
+  assert.match(draft.document.getText(), /\n# Goal\n\n…\n\n## Context\n\n## Done when\n$/);
   assert.equal(draft.document.getText(draft.selection), '…');
   assert.ok(await draft.edit((builder) => builder.replace(draft.selection, 'Add search to the archive.')));
   assert.match(draft.document.getText(), /\n# Goal\n\nAdd search to the archive\.\n\n/);
+  const contextLine = draft.document.getText().split('\n').indexOf('## Context');
+  assert.ok(await draft.edit((builder) => {
+    builder.insert(new vscode.Position(contextLine + 1, 0), '\nThe archive already groups posts by year.\n');
+  }));
+  assert.match(draft.document.getText(), /\n## Context\n\nThe archive already groups posts by year\.\n\n## Done when\n/);
 
   const afterComment = draft.document.getText().split('\n').indexOf('-->') + 1;
   assert.equal(await lineAfterCommentStart(draft), afterComment, 'A folded comment should be skipped by the cursor');
