@@ -1,52 +1,87 @@
 import * as vscode from 'vscode';
-import {
-  createLintCurrentPromptCommand,
-  isLintableDocument,
-  updatePromptDiagnostics
-} from './commands/lintCurrentPromptCommand';
-import {
-  createDirectInsertCommand,
-  createInsertTemplateByIdCommand,
-  createNewPromptDraftCommand
-} from './commands/templateCommands';
-import { TemplateTreeProvider } from './views/templateTreeProvider';
+import { openDraftChat } from './commands/draftChat';
+import { DRAFT_PLACEHOLDER, DRAFT_TYPES, isInstructionBlock, renderPromptDraft } from './drafts/promptDrafts';
 
-export function activate(context: vscode.ExtensionContext): void {
-  const diagnostics = vscode.languages.createDiagnosticCollection('hexpad');
-  const output = vscode.window.createOutputChannel('Hexpad Lint');
-  const treeProvider = new TemplateTreeProvider();
-  const lintedDocuments = new WeakSet<vscode.TextDocument>();
+const INSTRUCTIONS_HINT = 'Open a draft created with HexPad: New to show its instructions.';
 
-  context.subscriptions.push(
-    diagnostics,
-    output,
-    vscode.workspace.onDidCloseTextDocument((document) => diagnostics.delete(document.uri)),
-    vscode.workspace.onDidChangeTextDocument((event) => {
-      if (event.contentChanges.length > 0 && lintedDocuments.has(event.document) && isLintableDocument(event.document)) {
-        updatePromptDiagnostics(event.document, diagnostics);
-      }
-    }),
-    vscode.window.registerTreeDataProvider('hexpad.templates', treeProvider),
-    vscode.commands.registerCommand('hexpad.newPromptDraft', createNewPromptDraftCommand()),
-    vscode.commands.registerCommand('hexpad.newPromptDraftWithPrefill', createNewPromptDraftCommand(true)),
-    vscode.commands.registerCommand('hexpad.insertIntentHeader', createDirectInsertCommand('hexpad.insertIntentHeader')),
-    vscode.commands.registerCommand(
-      'hexpad.insertCodingAgentSkeleton',
-      createDirectInsertCommand('hexpad.insertCodingAgentSkeleton')
-    ),
-    vscode.commands.registerCommand(
-      'hexpad.insertBugfixPromptSkeleton',
-      createDirectInsertCommand('hexpad.insertBugfixPromptSkeleton')
-    ),
-    vscode.commands.registerCommand('hexpad.insertSpecPromptSkeleton', createDirectInsertCommand('hexpad.insertSpecPromptSkeleton')),
-    vscode.commands.registerCommand('hexpad.insertTemplateFromView', createInsertTemplateByIdCommand()),
-    vscode.commands.registerCommand(
-      'hexpad.lintCurrentPrompt',
-      createLintCurrentPromptCommand(diagnostics, output, (document) => lintedDocuments.add(document))
-    )
+function leadingInstructionRange(document: vscode.TextDocument): vscode.FoldingRange | undefined {
+  const close = document.getText().indexOf('-->');
+  if (close < 0) {
+    return undefined;
+  }
+  const end = document.positionAt(close).line;
+  if (isInstructionBlock(document.lineAt(0).text, document.lineAt(end).text)) {
+    return new vscode.FoldingRange(0, end, vscode.FoldingRangeKind.Comment);
+  }
+  return undefined;
+}
+
+async function markdownFoldingRanges(document: vscode.TextDocument): Promise<vscode.FoldingRange[]> {
+  try {
+    await vscode.extensions.getExtension('vscode.markdown-language-features')?.activate();
+    return await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', document.uri) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function newDraft(): Promise<void> {
+  const draftType = await vscode.window.showQuickPick(DRAFT_TYPES, {
+    title: 'HexPad: New',
+    placeHolder: 'Choose a draft type'
+  });
+  if (!draftType) {
+    return;
+  }
+
+  const { content, placeholderLine } = renderPromptDraft(draftType);
+  const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false,
+    selection: new vscode.Range(placeholderLine, 0, placeholderLine, DRAFT_PLACEHOLDER.length)
+  });
+  if (vscode.window.activeTextEditor === editor) {
+    await vscode.commands.executeCommand('editor.fold', { selectionLines: [0] });
+    await openDraftChat(editor);
+  }
+}
+
+async function showInstructions(): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  if (editor?.document.languageId !== 'markdown') {
+    void vscode.window.showInformationMessage(INSTRUCTIONS_HINT);
+    return;
+  }
+
+  const { document } = editor;
+  const version = document.version;
+  const ranges = await markdownFoldingRanges(document);
+  if (vscode.window.activeTextEditor !== editor || document.version !== version) {
+    return;
+  }
+  const block = ranges.find((range) =>
+    range.kind === vscode.FoldingRangeKind.Comment &&
+    isInstructionBlock(document.lineAt(range.start).text, document.lineAt(range.end).text)
+  ) ?? leadingInstructionRange(document);
+  if (!block) {
+    void vscode.window.showInformationMessage(INSTRUCTIONS_HINT);
+    return;
+  }
+
+  await vscode.commands.executeCommand('editor.unfold', {
+    selectionLines: [block.start],
+    direction: 'up',
+    levels: Number.MAX_SAFE_INTEGER
+  });
+  editor.revealRange(
+    new vscode.Range(block.start, 0, block.end, 0),
+    vscode.TextEditorRevealType.InCenterIfOutsideViewport
   );
 }
 
-export function deactivate(): void {
-  // no-op
+export function activate(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand('hexpad.new', newDraft),
+    vscode.commands.registerCommand('hexpad.showInstructions', showInstructions)
+  );
 }

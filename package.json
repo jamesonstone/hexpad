@@ -1,7 +1,7 @@
 {
   "name": "hexpad",
-  "displayName": "Hexpad",
-  "description": "Local-first prompt authoring templates for coding-agent workflows.",
+  "displayName": "HexPad",
+  "description": "Local Markdown drafts for writing coding-agent prompts.",
   "version": "0.1.0",
   "publisher": "jamesonstone",
   "license": "MIT",
@@ -11,56 +11,20 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [
-    "onCommand:hexpad.newPromptDraft",
-    "onCommand:hexpad.newPromptDraftWithPrefill",
-    "onCommand:hexpad.insertIntentHeader",
-    "onCommand:hexpad.insertCodingAgentSkeleton",
-    "onCommand:hexpad.insertBugfixPromptSkeleton",
-    "onCommand:hexpad.insertSpecPromptSkeleton",
-    "onCommand:hexpad.lintCurrentPrompt",
-    "onView:hexpad.templates"
-  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "hexpad.newPromptDraft",
-        "title": "Hexpad: New Prompt Draft"
+        "command": "hexpad.new",
+        "title": "New",
+        "category": "HexPad"
       },
       {
-        "command": "hexpad.newPromptDraftWithPrefill",
-        "title": "Hexpad: New Prompt Draft with Prefill"
-      },
-      {
-        "command": "hexpad.insertIntentHeader",
-        "title": "Hexpad: Insert Intent Header"
-      },
-      {
-        "command": "hexpad.insertCodingAgentSkeleton",
-        "title": "Hexpad: Insert Coding Agent Skeleton"
-      },
-      {
-        "command": "hexpad.insertBugfixPromptSkeleton",
-        "title": "Hexpad: Insert Bugfix Prompt Skeleton"
-      },
-      {
-        "command": "hexpad.insertSpecPromptSkeleton",
-        "title": "Hexpad: Insert Spec Prompt Skeleton"
-      },
-      {
-        "command": "hexpad.lintCurrentPrompt",
-        "title": "Hexpad: Lint Current Prompt"
+        "command": "hexpad.showInstructions",
+        "title": "Show Instructions",
+        "category": "HexPad"
       }
-    ],
-    "views": {
-      "explorer": [
-        {
-          "id": "hexpad.templates",
-          "name": "hexpad Templates"
-        }
-      ]
-    }
+    ]
   },
   "scripts": {
     "build": "tsc -p ./",
