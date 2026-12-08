@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      release-tag:
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-validation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and unit tests
+        run: |
+          npm run lint
+          npm test
+      - name: Set release artifact version
+        if: inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: npm version "${RELEASE_TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts
+      - name: Build VSIX and verify its version
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          vsix="$RUNNER_TEMP/hexpad-${version}.vsix"
+          npm run package -- --out "$vsix"
+          unzip -p "$vsix" extension/package.json | jq -e --arg version "$version" '.version == $version'
+          if [[ -n "$RELEASE_TAG" ]]; then
+            test "v$version" = "$RELEASE_TAG"
+          fi
+          unzip -q "$vsix" -d "$RUNNER_TEMP/hexpad-package"
+      - name: Exercise the VS Code Extension Host
+        env:
+          HEXPAD_EXTENSION_PATH: ${{ runner.temp }}/hexpad-package/extension
+        run: xvfb-run --auto-servernum npm run test:integration
+      - name: Retain tested release package
+        if: inputs.release-tag != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hexpad-vsix
+          path: ${{ runner.temp }}/hexpad-*.vsix
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true

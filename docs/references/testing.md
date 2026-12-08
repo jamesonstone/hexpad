@@ -10,23 +10,21 @@
 
 | Layer | Command | PR workflow or check | Required | Notes |
 | --- | --- | --- | --- | --- |
-| Lint | `npm run lint` | _Not yet configured_ | yes | ESLint over `src` and `test`; no external services required |
-| Build | `npm run build` | _Not yet configured_ | yes | TypeScript compile via `tsc -p ./` |
-| Unit tests | `npm test` | _Not yet configured_ | yes | Mocha tests in `test/**/*.test.ts` via `ts-node/register` |
+| Lint | `npm run lint` | CI | yes | ESLint over `src` and `test` |
+| Build | `npm run build` | CI | yes | TypeScript compile via `tsc -p ./` |
+| Unit tests | `npm test` | CI | yes | Mocha tests in `test/**/*.test.ts` via `ts-node/register` |
+| Packaging | `npm run package` | CI | yes | VSCE packages a locally installable extension |
 
 ## High-Level Suites
 
 | Suite | Type | Environment | Command | Automation | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| None currently | N/A | N/A | N/A | N/A | N/A |
+| Extension smoke test | Extension Development Host | VS Code 1.90.2 | `npm run test:integration` | CI | Command activation, draft creation, template insertion, and diagnostic refresh |
 
 ## Environment Preflights
 
-- Record the project command environment here, or link its existing environment reference; use .kit.yaml shell.command only for an explicit project invocation, otherwise resolve the current user environment
-- Specify the working directory, supported shells/hosts or container, toolchain versions, approved activation procedure, and harmless shell/tool verification commands
-- Record local versus CI differences and required variable names without values; resolve personal host configuration from each user's global instructions
-- Document exact local topology, target identity, deployed-version checks, dependencies, and timeouts
-- Document which environments are not applicable instead of creating artificial suites
+- Use Node.js 22.12 or newer from the repository root. Run `make run` for manual validation in VS Code Insiders.
+- CI runs the graphical smoke suite under Xvfb on Linux. Locally, set `VSCODE_EXECUTABLE_PATH` to an absolute VS Code application executable to run the suite against a different installed version.
 
 ## Credentials And Test Data
 
@@ -55,4 +53,4 @@
 ## Known Gaps
 
 - Record partial, blocked, skipped, and unavailable validation literally
-- No CI workflow currently runs lint/build/test on pull requests.
+- Copilot inline suggestions use the user's account. Verify them in a Markdown draft in a signed-in VS Code window.

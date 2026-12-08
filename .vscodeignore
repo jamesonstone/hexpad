@@ -19,4 +19,5 @@ out/test/**
 package-lock.json
 tsconfig.json
 tsconfig.eslint.json
+tsconfig.test.json
 CHANGELOG.md
