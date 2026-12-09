@@ -86,6 +86,7 @@ export function renderPromptDraft(
   const instructionLine = lines.length;
   lines.push(
     `<!-- HexPad instructions: ${draftType.id}`,
+    'If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.',
     'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
     `Draft purpose: ${draftType.purpose}`,
     'Suggest text that continues the current section, matches the author’s wording, and makes the request clearer.',

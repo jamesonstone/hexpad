@@ -25,6 +25,7 @@ describe('renderPromptDraft', () => {
       expect(lines.slice(1, instructionLine)).to.deep.equal(['===', '']);
       expect(isInstructionBlock(lines[instructionLine], lines[endLine])).to.equal(true);
       expect(lines.slice(instructionLine + 1, endLine)).to.deep.equal([
+        'If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.',
         'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
         `Draft purpose: ${draftType.purpose}`,
         'Suggest text that continues the current section, matches the author’s wording, and makes the request clearer.',
