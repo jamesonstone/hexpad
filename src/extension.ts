@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { openDraftChat } from './commands/draftChat';
-import { DRAFT_PLACEHOLDER, DRAFT_TYPES, isInstructionBlock, renderPromptDraft } from './drafts/promptDrafts';
+import { DRAFT_TYPES, isInstructionBlock, renderPromptDraft } from './drafts/promptDrafts';
 
 const INSTRUCTIONS_HINT = 'Open a draft created with HexPad: New to show its instructions.';
 
@@ -44,11 +44,11 @@ async function newDraft(): Promise<void> {
     return;
   }
 
-  const { content, instructionLine, placeholderLine } = renderPromptDraft(draftType);
+  const { content, instructionLine, writingLine } = renderPromptDraft(draftType);
   const document = await vscode.workspace.openTextDocument({ language: 'markdown', content });
   const editor = await vscode.window.showTextDocument(document, {
     preview: false,
-    selection: new vscode.Range(placeholderLine, 0, placeholderLine, DRAFT_PLACEHOLDER.length)
+    selection: document.lineAt(writingLine).range
   });
   if (vscode.window.activeTextEditor === editor) {
     await vscode.commands.executeCommand('editor.fold', { selectionLines: [instructionLine] });

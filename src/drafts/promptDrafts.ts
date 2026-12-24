@@ -4,7 +4,7 @@ interface DraftType {
   readonly id: string;
   readonly label: string;
   readonly description: string;
-  readonly headings: readonly [string, ...string[]];
+  readonly headings: readonly string[];
   readonly purpose: string;
 }
 
@@ -57,6 +57,13 @@ export const DRAFT_TYPES: readonly DraftType[] = [
     description: 'Improve a measurable bottleneck',
     headings: ['Bottleneck', 'Target'],
     purpose: 'This performance request describes a bottleneck, the workload it affects, and a measurable improvement target.'
+  },
+  {
+    id: 'scratchpad',
+    label: 'Scratchpad',
+    description: 'Jot down notes and explore ideas',
+    headings: [],
+    purpose: 'Brainstorm and iterate on the ideas in this scratchpad.'
   }
 ];
 
@@ -78,12 +85,24 @@ const VERBS = [
 
 export function renderPromptDraft(
   draftType: DraftType
-): { content: string; instructionLine: number; placeholderLine: number } {
+): { content: string; instructionLine: number; writingLine: number } {
   const title = `${SCIENTISTS[randomInt(SCIENTISTS.length)]}_${VERBS[randomInt(VERBS.length)]}.md`;
   const [firstHeading, ...remainingHeadings] = draftType.headings;
   // A Setext heading leaves the first line available as the suggested filename.
   const lines = [title, '===', ''];
   const instructionLine = lines.length;
+  if (!firstHeading) {
+    lines.push(
+      `<!-- HexPad instructions: ${draftType.id}`,
+      draftType.purpose,
+      'Follow the context and the author’s direction. Suggest creative possibilities, connections, or refinements that fit the notes.',
+      'Choose a format that suits the ideas. For inline suggestions, pick up where the author is writing.',
+      '-->',
+      ''
+    );
+    return { content: `${lines.join('\n')}\n`, instructionLine, writingLine: lines.length };
+  }
+
   lines.push(
     `<!-- HexPad instructions: ${draftType.id}`,
     'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
@@ -96,12 +115,12 @@ export function renderPromptDraft(
     `## ${firstHeading}`,
     ''
   );
-  const placeholderLine = lines.length;
+  const writingLine = lines.length;
   lines.push(DRAFT_PLACEHOLDER, '', '## Context');
   for (const heading of remainingHeadings) {
     lines.push('', `## ${heading}`);
   }
-  return { content: `${lines.join('\n')}\n`, instructionLine, placeholderLine };
+  return { content: `${lines.join('\n')}\n`, instructionLine, writingLine };
 }
 
 export function isInstructionBlock(startLine: string, endLine: string): boolean {

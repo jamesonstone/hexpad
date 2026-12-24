@@ -11,7 +11,7 @@
 
 # HexPad
 
-HexPad is an open-source VS Code extension for writing coding-agent prompts alongside your code. Choose what kind of work you want to describe and start typing in a Markdown draft with sections for that task.
+HexPad is an open-source VS Code extension for writing coding-agent prompts alongside your code. Start with a structured Markdown draft or a Scratchpad for freeform ideas.
 
 ## Install
 
@@ -19,8 +19,8 @@ Requires VS Code 1.90 or later. Download a `.vsix` from [GitHub Releases](https:
 
 ## Write a prompt
 
-1. Run **HexPad: New** and pick Feature, Bug Fix, Update, Refactor, Docs, Tests, or Performance.
-2. Type over the selected placeholder. Use **Context** to describe relevant background, such as existing work, decisions, or constraints.
+1. Run **HexPad: New** and pick Feature, Bug Fix, Update, Refactor, Docs, Tests, Performance, or Scratchpad.
+2. For a structured draft, type over the selected placeholder and add background under **Context**. For a Scratchpad, type or paste anywhere in the blank body. Its folded instructions invite the agent to brainstorm and build on your notes.
 3. Run **HexPad: Show Instructions** to view the folded instructions for Copilot. It works after saving and reopening the Markdown file.
 
 The first line is a random Markdown filename such as `marie-curie_juggles.md`. With VS Code's default untitled editor label, **Save** suggests that filename. You can change it in the save dialog.
@@ -29,7 +29,7 @@ For a bug fix, start with the problem and expected behavior. “After three fail
 
 ### Write with Copilot
 
-Enable **Markdown** in the Copilot status menu to get inline suggestions as you type. The folded comment tells the inline-suggestion model what kind of prompt you are drafting and how to use the Context you supply. Copilot chooses which editor context to use. [VS Code inline suggestions guide](https://code.visualstudio.com/docs/editing/ai-powered-suggestions)
+Enable **Markdown** in the Copilot status menu to get inline suggestions as you type. The folded comment guides the inline-suggestion model for the selected draft type. Copilot chooses which editor context to use. [VS Code inline suggestions guide](https://code.visualstudio.com/docs/editing/ai-powered-suggestions)
 
 Where supported, HexPad opens VS Code Chat beside the draft and adds the draft to the composer. You can ask about it whenever you're ready. HexPad creates drafts locally. Copilot is optional and uses its own account and service. [VS Code chat context](https://code.visualstudio.com/docs/chat/copilot-chat-context)
 
