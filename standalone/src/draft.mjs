@@ -1,5 +1,7 @@
 export const initialDraft = [
   '<!-- HexPad instructions',
+  'If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.',
+  'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
   'Describe the bug and its reproduction. Name what should happen instead.',
   'Preserve existing behavior outside the fix and name how to verify it.',
   '-->',

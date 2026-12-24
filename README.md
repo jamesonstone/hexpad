@@ -27,6 +27,8 @@ The first line is a random Markdown filename such as `marie-curie_juggles.md`. W
 
 For a bug fix, start with the problem and expected behavior. “After three failed attempts, the request returns an error” gives the agent a specific result to check.
 
+When you copy a full draft, the folded comment tells the receiving coding agent to ignore the comment and follow the Markdown body below it.
+
 ### Write with Copilot
 
 Enable **Markdown** in the Copilot status menu to get inline suggestions as you type. The folded comment guides the inline-suggestion model for the selected draft type. Copilot chooses which editor context to use. [VS Code inline suggestions guide](https://code.visualstudio.com/docs/editing/ai-powered-suggestions)
