@@ -13,6 +13,8 @@
 
 HexPad is an open-source VS Code extension for writing coding-agent prompts alongside your code. Start with a structured Markdown draft or a Scratchpad for freeform ideas.
 
+[Visit the HexPad website](https://jamesonstone.io/hexpad/).
+
 ## Install
 
 Requires VS Code 1.90 or later. Download a `.vsix` from [GitHub Releases](https://github.com/jamesonstone/hexpad/releases). In the VS Code Command Palette, run **Extensions: Install from VSIX…** and choose the downloaded file.
