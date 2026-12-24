@@ -16,10 +16,13 @@ async function dismissTypePicker(): Promise<void> {
   await command;
 }
 
-async function selectFirstType(previous: vscode.TextDocument): Promise<vscode.TextEditor> {
+async function selectType(previous: vscode.TextDocument, pickerIndex = 0): Promise<vscode.TextEditor> {
   const command = vscode.commands.executeCommand('hexpad.new');
   for (let attempt = 0; attempt < 40 && vscode.window.activeTextEditor?.document === previous; attempt++) {
     await delay(50);
+    for (let index = 0; index < pickerIndex; index++) {
+      await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
+    }
     await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
   }
   const draft = vscode.window.activeTextEditor;
@@ -72,7 +75,7 @@ export async function run(): Promise<void> {
     'hexpad.showInstructions'
   ]);
 
-  const draft = await selectFirstType(original);
+  const draft = await selectType(original);
   assert.equal(vscode.window.activeTextEditor, draft);
   assert.equal(draft.document.languageId, 'markdown');
   assert.equal(draft.document.isUntitled, true);
@@ -109,6 +112,8 @@ export async function run(): Promise<void> {
   assert.equal(await lineAfterCommentStart(reopenedEditor, commentStart), afterComment);
   await vscode.commands.executeCommand('hexpad.showInstructions');
   assert.equal(await lineAfterCommentStart(reopenedEditor, commentStart), commentStart + 1);
+  await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  await rm(savedPath);
 
   const folder = await mkdtemp(path.join(tmpdir(), 'hexpad-reopen-'));
   try {
@@ -146,4 +151,33 @@ export async function run(): Promise<void> {
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
+
+  await vscode.window.showTextDocument(original);
+  const scratchpad = await selectType(original, 7);
+  assert.equal(scratchpad.document.languageId, 'markdown');
+  assert.equal(scratchpad.document.isUntitled, true);
+  const scratchLines = scratchpad.document.getText().split('\n');
+  const scratchCommentStart = scratchLines.indexOf('<!-- HexPad instructions: scratchpad');
+  const scratchCommentEnd = scratchLines.indexOf('-->');
+  assert.ok(scratchCommentStart >= 0);
+  assert.deepEqual(scratchLines.slice(scratchCommentEnd + 1), ['', '']);
+  assert.ok(scratchpad.selection.isEmpty);
+  assert.equal(scratchpad.selection.active.line, scratchLines.length - 1);
+  assert.equal(scratchpad.selection.active.character, 0);
+
+  const ideas = 'Could the archive work offline?\n\n- Start with recent entries';
+  assert.ok(await scratchpad.edit((builder) => builder.insert(scratchpad.selection.active, ideas)));
+  assert.equal(await lineAfterCommentStart(scratchpad, scratchCommentStart), scratchCommentEnd + 1);
+  await vscode.commands.executeCommand('hexpad.showInstructions');
+  assert.equal(await lineAfterCommentStart(scratchpad, scratchCommentStart), scratchCommentStart + 1);
+  assert.match(scratchpad.document.getText(), /Brainstorm and iterate/);
+  const ideaLine = scratchpad.document.lineAt(scratchCommentEnd + 2);
+  const revisedIdea = 'Could the archive work offline on a slow connection?';
+  assert.ok(await scratchpad.edit((builder) => builder.replace(ideaLine.range, revisedIdea)));
+  await acceptSuggestedFilename();
+  const scratchPath = path.join(workspace, scratchLines[0]);
+  assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, scratchPath);
+  await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  const savedScratchpad = await vscode.workspace.openTextDocument(vscode.Uri.file(scratchPath));
+  assert.equal(savedScratchpad.getText(), scratchLines.join('\n') + revisedIdea + '\n\n- Start with recent entries');
 }
