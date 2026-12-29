@@ -91,9 +91,12 @@ export function renderPromptDraft(
   // A Setext heading leaves the first line available as the suggested filename.
   const lines = [title, '===', ''];
   const instructionLine = lines.length;
+  lines.push(
+    `<!-- HexPad instructions: ${draftType.id}`,
+    'If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.'
+  );
   if (!firstHeading) {
     lines.push(
-      `<!-- HexPad instructions: ${draftType.id}`,
       draftType.purpose,
       'Follow the context and the author’s direction. Suggest creative possibilities, connections, or refinements that fit the notes.',
       'Choose a format that suits the ideas. For inline suggestions, pick up where the author is writing.',
@@ -104,7 +107,6 @@ export function renderPromptDraft(
   }
 
   lines.push(
-    `<!-- HexPad instructions: ${draftType.id}`,
     'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.',
     `Draft purpose: ${draftType.purpose}`,
     'Suggest text that continues the current section, matches the author’s wording, and makes the request clearer.',

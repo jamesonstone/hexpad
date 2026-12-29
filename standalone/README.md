@@ -16,7 +16,7 @@ Side chat uses the Copilot CLI's existing sign-in. Run `copilot login` if the CL
 - Use **Show instructions** to reveal the folded Markdown comment.
 - Ask in **Copilot Chat** about the draft. **Send** or **⌘Return** sends a snapshot of the text as it exists at that moment, including the folded instructions.
 
-The draft is held in memory. Copy anything you want to keep before closing the app. The app sends draft text to GitHub Copilot to request completions and to answer questions you submit.
+The draft is held in memory. Copy anything you want to keep before closing the app. When you copy the full draft, the folded comment tells the receiving coding agent to ignore the comment and follow the Markdown body below it. The app sends draft text to GitHub Copilot to request completions and to answer questions you submit.
 
 ## Checks
 

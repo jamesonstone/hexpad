@@ -25,6 +25,7 @@ HexPad 0.3.0 used four templates with the same five headings, plus separate inse
 - Offer Scratchpad with a blank writing area for freeform notes and ideas.
 - Include an editable Context section after the first writing section in each structured draft.
 - After selection, show an untitled Markdown draft with one folded instruction comment and the first writing position active.
+- Start the folded comment in each new draft with guidance for coding agents that receive the full Markdown copy. Tell them to skip the comment and follow the body.
 - In structured drafts, address the folded instructions to the inline-suggestion model. Describe the selected type's purpose and ask the model to continue the current section using the author's facts and Context.
 - Give Scratchpad brief guidance that invites the agent to brainstorm and iterate from the notes. Let the notes and the author determine the direction and format.
 - Give each new VS Code draft a random `scientist-name_verb.md` title on the first line.

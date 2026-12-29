@@ -7,7 +7,11 @@ test('folding hides guidance while keeping it in the Markdown buffer', () => {
   const doc = Text.of(initialDraft.split('\n'));
   const range = instructionRange(doc);
   assert.ok(range);
-  assert.match(doc.sliceString(range.from, range.to), /Preserve existing behavior/);
+  const guidance = doc.sliceString(range.from, range.to).split('\n');
+  assert.equal(guidance[1], 'If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.');
+  assert.equal(guidance[2], 'You provide inline suggestions for this Markdown draft of a prompt addressed to a coding agent.');
+  assert.match(guidance[4], /Preserve existing behavior/);
+  assert.equal(guidance.at(-1), '-->');
   assert.equal(doc.sliceString(range.to).trimStart().split('\n')[0], '## Problem');
   assert.equal(instructionRange(Text.of(['## Ordinary Markdown'])), null);
 });

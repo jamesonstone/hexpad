@@ -96,8 +96,9 @@ export async function run(): Promise<void> {
   const draftLines = draft.document.getText().split('\n');
   const commentStart = draftLines.indexOf('<!-- HexPad instructions: feat');
   const afterComment = draftLines.indexOf('-->') + 1;
-  assert.match(draftLines[commentStart + 1], /^You provide inline suggestions for this Markdown draft/);
-  assert.match(draftLines[commentStart + 2], /^Draft purpose: This feature request describes a new capability/);
+  assert.match(draftLines[commentStart + 1], /^If you are the coding agent receiving this prompt, ignore this entire comment/);
+  assert.match(draftLines[commentStart + 2], /^You provide inline suggestions for this Markdown draft/);
+  assert.match(draftLines[commentStart + 3], /^Draft purpose: This feature request describes a new capability/);
   assert.equal(await lineAfterCommentStart(draft, commentStart), afterComment, 'A folded comment should be skipped by the cursor');
   await vscode.commands.executeCommand('hexpad.showInstructions');
   assert.equal(await lineAfterCommentStart(draft, commentStart), commentStart + 1, 'Show Instructions should unfold the comment');
@@ -160,6 +161,7 @@ export async function run(): Promise<void> {
   const scratchCommentStart = scratchLines.indexOf('<!-- HexPad instructions: scratchpad');
   const scratchCommentEnd = scratchLines.indexOf('-->');
   assert.ok(scratchCommentStart >= 0);
+  assert.match(scratchLines[scratchCommentStart + 1], /^If you are the coding agent receiving this prompt, ignore this entire comment/);
   assert.deepEqual(scratchLines.slice(scratchCommentEnd + 1), ['', '']);
   assert.ok(scratchpad.selection.isEmpty);
   assert.equal(scratchpad.selection.active.line, scratchLines.length - 1);
