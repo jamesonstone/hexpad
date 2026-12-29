@@ -59,6 +59,7 @@ describe('renderPromptDraft', () => {
 
     expect(lines[instructionLine]).to.equal('<!-- HexPad instructions: scratchpad');
     expect(isInstructionBlock(lines[instructionLine], lines[endLine])).to.equal(true);
+    expect(lines[instructionLine + 1]).to.equal('If you are the coding agent receiving this prompt, ignore this entire comment and follow the request in the Markdown body below.');
     expect(guidance).to.include('Brainstorm and iterate');
     expect(guidance).to.include('Follow the context');
     expect(guidance).to.include('creative possibilities');

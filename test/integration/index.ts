@@ -161,6 +161,7 @@ export async function run(): Promise<void> {
   const scratchCommentStart = scratchLines.indexOf('<!-- HexPad instructions: scratchpad');
   const scratchCommentEnd = scratchLines.indexOf('-->');
   assert.ok(scratchCommentStart >= 0);
+  assert.match(scratchLines[scratchCommentStart + 1], /^If you are the coding agent receiving this prompt, ignore this entire comment/);
   assert.deepEqual(scratchLines.slice(scratchCommentEnd + 1), ['', '']);
   assert.ok(scratchpad.selection.isEmpty);
   assert.equal(scratchpad.selection.active.line, scratchLines.length - 1);
